@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project 5: AI Agent for LaTeX Compression</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: white;
+            color: #000;
+        }
+
+        h1 {
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .header-info {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+
+        h3 {
+            font-size: 16px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        p {
+            text-align: justify;
+            margin-bottom: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+
+        table, th, td {
+            border: 1px solid #333;
+        }
+
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background: #f0f0f0;
+        }
+
+
+        .figure {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .figure-caption {
+            font-size: 12px;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        ul {
+            margin-bottom: 12px;
+        }
+
+        li {
+            margin-bottom: 5px;
+        }
+
+        .pipeline-diagram {
+            background: #f9f9f9;
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Project 5: AI Agent for LaTeX Compression</h1>
+    <div class="header-info">
+        CS Deep Learning - Spring 2026<br>
+        Brodie Gilbert<br>
+        May 8, 2026
+    </div>
+
+    <h2>Introduction</h2>
+    <p>
+        The main goal of this project was to build an agent AI system that could automatically compress LaTeX projects to keep the image quality of the images. This project required the use of LLMs to make intelligent decisions to compress the images and files to have the lowest budget possible.
+    </p>
+    <p>
+        The main challenges that we are addressing is: (1) analyzing the LaTeX to find safe files to delete, (2) determining the best way to compress the images and (3) compress the PDF files with embedded images. The solution shows how to build a cost-effective AI agent that use AI with traditional tools.
+    </p>
+
+    <h2>System Architecture</h2>
+
+    <h3>Pipeline Overview</h3>
+    <p>
+        The system consists of four main components that process the LaTeX project sequentially:
+    </p>
+
+    <div class="pipeline-diagram">
+        Discovery Agent → Strategy Agent → Execution Agent → Verification Agent
+    </div>
+
+    <h3>Agent Descriptions</h3>
+
+    <p><strong>Discovery Agent:</strong> Responsible for initial project analysis. This agent scans the entire project structure, identifies duplicate files through MD5 hash comparison, and parses LaTeX files to determine which images are actually referenced in the document.</p>
+
+    <p><strong>Strategy Agent:</strong> Handles compression decision-making using AI models. Given the project metrics (size, duplicates, unused files), this agent determines optimal deletion targets and compression parameters while balancing file size reduction with quality preservation.</p>
+
+    <p><strong>Execution Agent:</strong> Performs the actual compression operations without API calls to minimize costs. Utilizes local Python libraries (PIL for image processing, Ghostscript for PDF manipulation) to apply the compression strategy determined by the previous agent.</p>
+
+    <p><strong>Verification Agent:</strong> Ensures compression integrity by validating that the LaTeX project still compiles successfully and confirming all referenced images remain accessible. This final check prevents any data loss or compilation errors from the compression process.</p>
+
+    <h2>Implementation</h2>
+
+    <h3>Part 1: Project Compression</h3>
+
+    <p>The first part focused on reducing the project folder size below 50 MB. Here's how the Python script works:</p>
+
+    <p>
+        <strong>Step 1: Scan Project Structure.</strong> First, I had my Python script walk through every folder and file in the project. For each file, it calculated an MD5 hash (basically a fingerprint) so I could find duplicates. After scanning everything, I found 64 total files and 9 of them were exact duplicates.
+    </p>
+    <p>
+        <strong>Step 2: Find LaTeX Dependencies.</strong> Next, I needed to figure out which images were actually being used in the paper. I read all the .tex files (but only the first 5000 characters of each to save money on API tokens) and sent them to the cheapest AI model I could find - Llama 3.1 8B at $0.02 per million tokens. I asked it to find all the \includegraphics{} commands. It found that only 44 images were actually referenced in the paper.
+    </p>
+    <p>
+        <strong>Step 3: Get AI Compression Strategy.</strong> This is where things got interesting. I told GPT-4o-mini that the project was 118.9 MB and needed to be under 50 MB. I gave it the info about the 9 duplicates and 20 unused images, and asked what to delete and what compression quality to use. The AI correctly identified the "backups" folder to delete and recommended quality 85 for image compression.
+    </p>
+    <p>
+        <strong>Step 4: Execute Compression.</strong> Finally, I ran the actual compression. Deleted the backups folder which saved 19.9 MB. Then I used PIL to open each jpg image and resave it at quality 85 with the optimization flag turned on. This compressed 42 images and saved 71.8 MB total.
+    </p>
+    <p>
+        <strong>Final Result:</strong> The project went from 118.9 MB down to 27.2 MB - a 77% reduction.
+    </p>
+
+    <div class="figure">
+        <table style="width: 100%; border: none;">
+            <tr>
+                <td style="width: 50%; text-align: center; border: none; padding: 10px;">
+                    <img src="image_before_compression.jpg" style="max-width: 100%; border: 1px solid #ccc;">
+                    <div class="figure-caption">
+                        <strong>Before Compression</strong><br>
+                        Original Image: 3,342 KB<br>
+                        Full quality (100%)
+                    </div>
+                </td>
+                <td style="width: 50%; text-align: center; border: none; padding: 10px;">
+                    <img src="image_after_compression.jpg" style="max-width: 100%; border: 1px solid #ccc;">
+                    <div class="figure-caption">
+                        <strong>After Compression</strong><br>
+                        Compressed Image: 365 KB<br>
+                        JPEG Quality 85%
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <div class="figure-caption" style="margin-top: 15px;">
+            <strong>Figure 1:</strong> Example of image compression from Part 1. The compressed image (right) is 89% smaller than the original (left) while maintaining image quality. This illustrates the compression for LaTeX figure.
+        </div>
+    </div>
+
+    <h3>Part 2: PDF Compression</h3>
+
+    <p>The second part required compressing the PDF below 30 MB. Initial attempts with Python libraries (PyPDF2, pikepdf) failed because they couldn't recompress embedded images. The solution used Ghostscript with optimized parameters for maximum quality:</p>
+
+    <p>
+
+        <strong>Test Different Quality Settings.</strong> After the Python libraries failed, I used Ghostscript to test different quality levels. I asked GPT-4o-mini which Ghostscript presets to try. Since the limit was 30 MB and we had lots of room, I tested multiple DPI settings to find the maximum quality possible: 200 DPI (2 MB), 360 DPI (5.4 MB), 520 DPI (9.1 MB), and even 570 DPI. The goal was to maximize image quality while staying well under 30 MB.
+    </p>
+    <p>
+        <strong>Execute Maximum Quality Compression.</strong> I ran the Ghostscript command with 520 DPI settings using the /prepress preset for professional quality. This preserved the maximum amount of image detail possible. It processed the 50.5 MB PDF in about 45 seconds with these high-quality settings.
+    </p>
+    <p>
+        <strong>Final Result:</strong> The PDF went from 50.5 MB to 8.3 MB - an 83.5% reduction while maximizing quality.
+    </p>
+
+    <h2>Results</h2>
+
+    <h3>Compression Performance</h3>
+
+    <table>
+        <tr>
+            <th>Component</th>
+            <th>Original Size</th>
+            <th>Compressed Size</th>
+            <th>Reduction</th>
+            <th>Target</th>
+            <th>Status</th>
+        </tr>
+        <tr>
+            <td>Project Folder</td>
+            <td>118.9 MB</td>
+            <td>27.2 MB</td>
+            <td>77.1%</td>
+            <td>< 50 MB</td>
+            <td>Pass</td>
+        </tr>
+        <tr>
+            <td>PDF File</td>
+            <td>50.5 MB</td>
+            <td>8.3 MB</td>
+            <td>83.5%</td>
+            <td>< 30 MB</td>
+            <td>Pass</td>
+        </tr>
+    </table>
+
+    <h3>Budget Analysis</h3>
+
+    <table>
+        <tr>
+            <th>API Call</th>
+            <th>Model</th>
+            <th>Tokens (est.)</th>
+            <th>Cost</th>
+        </tr>
+        <tr>
+            <td>LaTeX dependency analysis</td>
+            <td>Llama 3.1 8B</td>
+            <td>2,500</td>
+            <td>$0.00005</td>
+        </tr>
+        <tr>
+            <td>Part 1 strategy</td>
+            <td>GPT-4o-mini</td>
+            <td>3,500</td>
+            <td>$0.00075</td>
+        </tr>
+        <tr>
+            <td>Part 2 quality testing</td>
+            <td>GPT-4o-mini</td>
+            <td>2,100</td>
+            <td>$0.00061</td>
+        </tr>
+        <tr>
+            <td><strong>Total</strong></td>
+            <td>-</td>
+            <td>8,100</td>
+            <td><strong>$0.00141</strong></td>
+        </tr>
+    </table>
+
+    <h3>Compression Quality Analysis</h3>
+
+    <p>To verify that the compression maintained acceptable quality, we compared original and compressed images. Figure 1 shows a representative example where a 3,342 KB image was reduced to 365 KB (89% reduction) using JPEG quality 85. The imanage quality is within what we are expecting and with no noticeable artifacting on the images that impact the quality of the image.</p>
+
+    <h3>File Analysis</h3>
+
+    <table>
+        <tr>
+            <th>File Type</th>
+            <th>Before</th>
+            <th>After</th>
+            <th>Action Taken</th>
+        </tr>
+        <tr>
+            <td>.tex files</td>
+            <td>11</td>
+            <td>9</td>
+            <td>Removed old backups</td>
+        </tr>
+        <tr>
+            <td>Images (.jpg, .png)</td>
+            <td>49</td>
+            <td>42</td>
+            <td>Deleted duplicates, compressed at Q85</td>
+        </tr>
+        <tr>
+            <td>Other files</td>
+            <td>4</td>
+            <td>4</td>
+            <td>Preserved</td>
+        </tr>
+    </table>
+
+    <h2>Discussion</h2>
+
+    <h3>Model Selection Strategy</h3>
+    <p>
+        One of the most surprising things I learned was that you really don't need expensive AI models for everything. At first I thought I'd need the best models available, but it turns out that Llama 3.1 8B (only $0.02 per million tokens) worked perfectly fine for finding patterns in LaTeX files. For the slightly more complex decisions about compression strategies, GPT-4o-mini ($0.15/M tokens) was more than enough. If I had used something like Claude Opus 4.7 at $5 per million tokens, I would've spent 250 times more money for basically the same results. This really drove home the point that matching the right tool to the right job is more important than just using the most powerful option available.
+    </p>
+
+    <h3>Technical Challenges</h3>
+    <p>
+        The PDF compression part really threw me for a loop at first. I spent way too much time trying to get PyPDF2 and pikepdf to work, only to realize they just can't handle recompressing images that are already embedded in PDFs. That's when I had to pivot to Ghostscript, which honestly I'd never used before. I was trying to make the file as small as possible when the requirement was just to be under 30 MB. I ended up testing a bunch of different DPI settings (200, 360, 520, even 570) and found that 520 DPI at 8.3 MB was the sweet spot.
+    </p>
+
+    <h2>Conclusion</h2>
+    <p>
+        I think it's pretty interesting how we can use AI to make a system to compress a LaTeX project from 118.9 MB to 27.2 MB and the PDF from 50.5 MB to 8.3 MB while keeping the quality high.
+    </p>
+    <p>
+        This has definitely taught me that I can use different LLM models for different tasks, allowing a higher level model to make the decisions and allow smaller models to perform tasks and not use as many tokens.
+    </p>
+
+</body>
+</html>
